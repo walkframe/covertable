@@ -1,3 +1,4 @@
+import warnings
 from itertools import product, combinations
 
 from . import sorters
@@ -5,6 +6,45 @@ from . import criteria
 from .exceptions import NeverMatch
 from .evaluate import evaluate as eval_condition, extract_keys
 from .lib import get_items
+
+
+_V2_HINTS = {
+    "seed": 'renamed to "salt" in v3 (the hash-sorter seed)',
+    "pre_filter": 'removed in v3; use declarative "constraints" instead',
+    "post_filter": 'removed in v3; use declarative "constraints" instead',
+}
+
+
+def _resolve_strength(strength, length):
+    """Accept the v2 name ``length`` as a deprecated alias of ``strength``."""
+    if length is None:
+        return 2 if strength is None else strength
+    if strength is None:
+        warnings.warn(
+            'covertable: option "length" was renamed to "strength" in v3; '
+            "treating length={0} as strength={0}.".format(length),
+            FutureWarning,
+            stacklevel=3,
+        )
+        return length
+    warnings.warn(
+        'covertable: option "length" was renamed to "strength" in v3; '
+        "ignoring length={} because strength={} is also given.".format(length, strength),
+        FutureWarning,
+        stacklevel=3,
+    )
+    return strength
+
+
+def _warn_unknown_options(params):
+    """Warn about keyword arguments that ``make`` would otherwise swallow."""
+    for key in params:
+        hint = _V2_HINTS.get(key)
+        if hint:
+            message = 'covertable: option "{}" is ignored: {}.'.format(key, hint)
+        else:
+            message = 'covertable: unknown option "{}" is ignored.'.format(key)
+        warnings.warn(message, UserWarning, stacklevel=4)
 
 
 class Row(dict):
@@ -21,12 +61,12 @@ class Row(dict):
 
 
 class Controller:
-    def __init__(self, factors, strength=2, sorter=None, criterion=None,
+    def __init__(self, factors, strength=None, sorter=None, criterion=None,
                  salt="", tolerance=0,
                  sub_models=None, presets=None, weights=None,
-                 constraints=None, comparer=None):
+                 constraints=None, comparer=None, length=None):
         self.factors = factors
-        self.strength = strength
+        self.strength = _resolve_strength(strength, length)
         self.sub_models = sub_models or []
         self.presets = presets or []
         self.weights = weights or {}
@@ -720,7 +760,7 @@ class Controller:
 
 def make_async(
     factors,
-    strength=2,
+    strength=None,
     progress=False,
     sorter=sorters.hash,
     criterion=criteria.greedy,
@@ -737,10 +777,13 @@ def make_async(
     if isinstance(options, dict):
         salt = options.get("salt", salt)
         tolerance = options.get("tolerance", tolerance)
+    length = params.pop("length", None)
+    _warn_unknown_options(params)
 
     ctrl = Controller(
         factors,
         strength=strength,
+        length=length,
         sorter=sorter,
         criterion=criterion,
         salt=salt,
@@ -759,7 +802,7 @@ def make_async(
 
 def make(
     factors,
-    strength=2,
+    strength=None,
     progress=False,
     sorter=sorters.hash,
     criterion=criteria.greedy,

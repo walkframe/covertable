@@ -22,6 +22,12 @@ make(factors, { length: 3, seed: 42 });
 make(factors, { strength: 3, salt: 42 });
 ```
 
+`length` is still accepted as a deprecated alias of `strength` and logs a
+warning (`FutureWarning` in Python). Any other unrecognized option, including
+`seed`, `preFilter` / `postFilter` (`pre_filter` / `post_filter` in Python), is
+ignored with a warning instead of silently, so a stale v2 option no longer
+yields a weaker array without notice.
+
 ### Default export removed
 
 ```typescript
