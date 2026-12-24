@@ -1,4 +1,5 @@
 import greedy from "./criteria/greedy";
+import { normalizeOptions } from "./options";
 import hash from "./sorters/hash";
 import {
   range,
@@ -119,8 +120,11 @@ export class Controller<T extends FactorsType> {
    */
   private passedIndexes: Set<number> = new Set();
 
-  constructor(public factors: FactorsType, public options: OptionsType<T> = {}) {
-    this.comparer = options.comparer ?? {};
+  public options: OptionsType<T>;
+
+  constructor(public factors: FactorsType, options: OptionsType<T> = {}) {
+    this.options = normalizeOptions(options);
+    this.comparer = this.options.comparer ?? {};
     this.serialize(factors);
     this.factorLength = len(factors);
     this.factorIsArray = factors instanceof Array;

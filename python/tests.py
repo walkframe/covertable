@@ -295,3 +295,66 @@ class Test_custom_condition:
         )
         for row in rows:
             assert row["A"] == 1 or row["B"] >= 2
+
+
+# --- option normalization (v2 names / unknown keys) -------------------------
+
+_OPT_FACTORS = {
+    "A": ["a1", "a2", "a3", "a4"],
+    "B": ["b1", "b2", "b3"],
+    "C": ["c1", "c2", "c3"],
+    "D": ["d1", "d2"],
+}
+
+
+def _count_triples(rows):
+    names = list(_OPT_FACTORS)
+    covered = set()
+    for row in rows:
+        for keys in combinations(names, 3):
+            covered.add(tuple((k, row[k]) for k in keys))
+    return len(covered)
+
+
+def test_length_is_alias_of_strength():
+    from covertable import make
+
+    with pytest.warns(FutureWarning, match='"length" was renamed to "strength"'):
+        rows = make(_OPT_FACTORS, length=3)
+    assert _count_triples(rows) == 102  # 4*3*3 + 4*3*2 + 4*3*2 + 3*3*2
+    assert rows == make(_OPT_FACTORS, strength=3)
+
+
+def test_strength_wins_over_length():
+    from covertable.main import Controller
+
+    with pytest.warns(FutureWarning, match="ignoring length=3"):
+        ctrl = Controller(_OPT_FACTORS, strength=2, length=3)
+    assert ctrl.strength == 2
+
+
+def test_unknown_option_warns():
+    from covertable import make
+
+    with pytest.warns(UserWarning, match='unknown option "strenght"'):
+        make(_OPT_FACTORS, strenght=3)
+
+
+def test_v2_option_hints():
+    from covertable import make
+
+    with pytest.warns(UserWarning) as record:
+        make(_OPT_FACTORS, seed=42, pre_filter=lambda row: True)
+    messages = [str(w.message) for w in record]
+    assert any('"seed"' in m and '"salt"' in m for m in messages)
+    assert any('"pre_filter"' in m and "constraints" in m for m in messages)
+
+
+def test_known_options_do_not_warn():
+    import warnings
+    from covertable import make
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        make(_OPT_FACTORS, strength=2, salt="x", tolerance=0, constraints=[])
+        make(_OPT_FACTORS)

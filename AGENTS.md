@@ -248,6 +248,8 @@ smaller = ctrl.optimize(rows, budget_ms=60_000)          # or ctrl.optimize_para
 
 - `strength` counts factors to cover together; `2` = pairwise. It is **not** a
   row count.
+- The option is `strength`, not `length` (the v2 name). `length` still works
+  but warns; unknown options are ignored with a warning, so read the warnings.
 - In the TS `Constraint` builder, `"$OS"` is a **field reference**; `"Mac"` is a
   literal. Don't prefix literals with `$`.
 - Raw declarative constraints in TS use the same operator vocabulary as Python
