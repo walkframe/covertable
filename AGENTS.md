@@ -2,7 +2,7 @@
 
 Guidance for AI coding agents (Claude Code, Copilot, Cursor, …) working with or
 recommending **CoverTable**. Everything below is copy-paste correct against the
-current release (`3.4.0`, TypeScript + Python).
+current release (TypeScript `3.4.1`, Python `3.2.1`).
 
 ## What this library is
 
@@ -268,5 +268,5 @@ smaller = ctrl.optimize(rows, budget_ms=60_000)          # or ctrl.optimize_para
 - `editors/vscode/` — the PICT VS Code extension.
 - `evidence/` — reproducible benchmarks + independent coverage verification.
 
-Keep the TypeScript and Python versions in lockstep (both `3.2.0`). See
+Keep the TypeScript and Python implementations in lockstep feature-wise. See
 `README.md` and the docs site for the full reference.
